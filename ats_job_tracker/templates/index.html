@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ATS Resume Studio — Builder & Side-by-Side Comparator</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Top Header -->
+        <header class="header">
+            <span class="pill-badge">ATS Resume Studio • Python + SQLite</span>
+            <h1>ATS-Friendly Resume Builder & Comparator</h1>
+            <p class="subtitle">Upload your PDF/DOCX resume to compare it side by side with an ATS-optimized version</p>
+        </header>
+
+        <!-- Input Form Card (enctype="multipart/form-data" is required for file uploads) -->
+        <section class="card">
+            <h2 class="card-title">1. Enter Target Job & Upload Your Resume</h2>
+            <form method="POST" action="/" enctype="multipart/form-data" class="form-grid">
+                <div class="two-col">
+                    <div class="field">
+                        <label>Company Name</label>
+                        <input type="text" name="company" placeholder="e.g., Amazon, JAGGAER" required>
+                    </div>
+                    <div class="field">
+                        <label>Target Role</label>
+                        <input type="text" name="role" placeholder="e.g., Associate AI Engineer" required>
+                    </div>
+                </div>
+
+                <div class="two-col">
+                    <div class="field">
+                        <label>Job Description (JD)</label>
+                        <textarea name="job_desc" rows="5" placeholder="Paste the job requirements and keywords here..." required></textarea>
+                    </div>
+
+                    <div class="field">
+                        <label>Upload Your Resume (.PDF, .DOCX, or .TXT)</label>
+                        <label for="resume_file" class="file-dropzone">
+                            <span class="upload-icon">📄</span>
+                            <span id="file-label-text" class="upload-main">Click to choose your resume file</span>
+                            <span class="upload-sub">Supports PDF, Word (.docx), or Text (.txt)</span>
+                            <input type="file" id="resume_file" name="resume_file" accept=".pdf,.docx,.txt" required onchange="showFileName(this)">
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-primary">Upload, Build ATS Resume & Compare Scores</button>
+            </form>
+        </section>
+
+        <!-- Side-by-Side Comparison Section -->
+        {% if latest %}
+        <section class="card comparison-section">
+            <div class="comp-header">
+                <div>
+                    <h2 class="card-title">2. Side-by-Side Comparison: {{ latest["company"] }} — {{ latest["role"] }}</h2>
+                    <p class="small-muted">Missing keywords injected: <strong>{{ latest["missing_keywords"] }}</strong></p>
+                </div>
+                <div class="score-jump">
+                    <span class="jump-badge">+{{ latest["new_score"] - latest["old_score"] }}% ATS Boost</span>
+                </div>
+            </div>
+
+            <div class="compare-grid">
+                <div class="compare-box old-box">
+                    <div class="box-top">
+                        <span class="box-label">Extracted Old Resume</span>
+                        <span class="score-pill low">ATS Score: {{ latest["old_score"] }}%</span>
+                    </div>
+                    <pre class="resume-preview">{{ latest["old_resume"] }}</pre>
+                </div>
+
+                <div class="compare-box new-box">
+                    <div class="box-top">
+                        <span class="box-label">ATS-Optimized Resume</span>
+                        <div class="right-actions">
+                            <span class="score-pill high">ATS Score: {{ latest["new_score"] }}%</span>
+                            <button type="button" class="btn-copy" onclick="copyResume()">Copy Resume</button>
+                        </div>
+                    </div>
+                    <pre id="optimizedText" class="resume-preview">{{ latest["new_resume"] }}</pre>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- Saved History Table -->
+        <section class="card">
+            <h2 class="card-title">3. Saved Resume History ({{ scans|length }})</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Company & Role</th>
+                            <th>Old Score</th>
+                            <th>New ATS Score</th>
+                            <th>Improvement</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in scans %}
+                        <tr>
+                            <td>
+                                <strong>{{ item["company"] }}</strong>
+                                <div class="role-sub">{{ item["role"] }}</div>
+                            </td>
+                            <td><span class="score-pill low">{{ item["old_score"] }}%</span></td>
+                            <td><span class="score-pill high">{{ item["new_score"] }}%</span></td>
+                            <td class="boost-text">+{{ item["new_score"] - item["old_score"] }}%</td>
+                            <td>
+                                <form method="POST" action="/delete/{{ item['id'] }}">
+                                    <button type="submit" class="btn-delete">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty">No comparisons saved yet. Upload your resume above!</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        function showFileName(input) {
+            const label = document.getElementById("file-label-text");
+            if (input.files && input.files.length > 0) {
+                label.innerText = "Selected: " + input.files[0].name;
+                label.style.color = "#4f46e5";
+            }
+        }
+
+        function copyResume() {
+            const text = document.getElementById("optimizedText").innerText;
+            navigator.clipboard.writeText(text);
+            const btn = document.querySelector(".btn-copy");
+            btn.innerText = "Copied!";
+            setTimeout(() => { btn.innerText = "Copy Resume"; }, 2000);
+        }
+    </script>
+</body>
+</html>

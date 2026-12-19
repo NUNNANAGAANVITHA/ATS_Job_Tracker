@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Day 3: Python + HTML + SQL App</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='index.css') }}">
+</head>
+<body>
+    <div class="card">
+        <h2>My SQL Task Saver</h2>
+        <p class="subtitle">Saved permanently in SQLite Database</p>
+
+        <!-- HTML Form: sends input to Python via POST -->
+        <form method="POST" action="/" class="task-form">
+            <input type="text" name="task_input" placeholder="Type a task or goal..." required>
+            <button type="submit" class="btn">Save</button>
+        </form>
+
+        <!-- Display all rows fetched from SQL -->
+        <ul class="task-list">
+            {% for row in tasks %}
+                <li>{{ row["task"] }}</li>
+            {% else %}
+                <li class="empty">No tasks saved yet. Add one above!</li>
+            {% endfor %}
+        </ul>
+    </div>
+</body>
+</html>
